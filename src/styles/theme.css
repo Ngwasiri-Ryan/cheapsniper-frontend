@@ -31,3 +31,16 @@ body {
   /* Apply font-family - will now resolve from html's [data-theme] variables */
   font-family: var(--font-sans);
 }
+
+/* The one accent: active navigation, active filters and the hero figure (plan 16.2: indigo). */
+:root {
+  --brand: oklch(0.51 0.23 277);
+}
+
+.dark {
+  --brand: oklch(0.72 0.15 277);
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+}

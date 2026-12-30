@@ -1,12 +1,5 @@
+import type { Role } from '@/lib/api-types';
 import { Icons } from '@/components/icons';
-
-export interface PermissionCheck {
-  permission?: string;
-  plan?: string;
-  feature?: string;
-  role?: string;
-  requireOrg?: boolean;
-}
 
 export interface NavItem {
   title: string;
@@ -19,7 +12,8 @@ export interface NavItem {
   description?: string;
   isActive?: boolean;
   items?: NavItem[];
-  access?: PermissionCheck;
+  /** One of these roles is needed. */
+  access?: Role[];
 }
 
 export interface NavGroup {

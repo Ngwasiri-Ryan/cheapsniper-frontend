@@ -24,40 +24,50 @@ import {
   SidebarMenuSubItem,
   useSidebar
 } from '@/components/ui/sidebar';
-import { UserAvatarProfile } from '@/components/user-avatar-profile';
-import { navGroups } from '@/config/nav-config';
-import { useClerk, useOrganization, useUser } from '@clerk/nextjs';
-import { useFilteredNavGroups } from '@/hooks/use-nav';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { useAuth } from '@/features/auth/auth-provider';
+import { useNavGroups } from '@/hooks/use-nav';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { NavGroup, NavItem } from '@/types';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Icons } from '../icons';
-import { OrgSwitcher } from '../org-switcher';
 
 // Nav styling lives here so ui/sidebar.tsx stays identical to upstream.
 // Active = soft pill + medium weight + primary-coloured icon. Hover is the same pill at 30%,
 // so a hovered item never reads as a second active one (theme pills are tuned for this).
 const itemClass =
-  'text-sidebar-foreground/80 hover:bg-sidebar-accent/30 hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent [&>svg]:text-sidebar-foreground/60 data-active:[&>svg:first-child]:text-sidebar-primary';
+  'text-sidebar-foreground/80 hover:bg-sidebar-accent/30 hover:text-sidebar-foreground data-active:bg-brand/10 data-active:font-medium data-active:text-brand data-active:hover:bg-brand/10 data-active:hover:text-brand [&>svg]:text-sidebar-foreground/60 data-active:[&>svg:first-child]:text-brand';
 // A parent whose child is the current page gets weight + icon colour, but not the pill:
 // only the actual page is highlighted, so there's one pill per screen.
 const branchActiveClass =
-  'font-medium text-sidebar-foreground [&>svg:first-child]:text-sidebar-primary';
+  'font-medium text-sidebar-foreground [&>svg:first-child]:text-brand';
 const subItemClass =
-  'text-sidebar-foreground/80 hover:bg-sidebar-accent/30 hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent';
+  'text-sidebar-foreground/80 hover:bg-sidebar-accent/30 hover:text-sidebar-foreground data-active:bg-brand/10 data-active:font-medium data-active:text-brand data-active:hover:bg-brand/10 data-active:hover:text-brand';
 // 4px horizontal padding on the icon rail lets 32px buttons fit the 2.375rem rail
 const railPadding = 'group-data-[collapsible=icon]:px-1';
 
 export default function AppSidebar() {
   const pathname = usePathname();
-  const filteredGroups = useFilteredNavGroups(navGroups);
+  const filteredGroups = useNavGroups();
   const activeUrl = getActiveUrl(pathname, filteredGroups);
 
   return (
     <Sidebar collapsible='icon' variant='inset'>
       <SidebarHeader className={railPadding}>
-        <OrgSwitcher />
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size='lg'
+              aria-label='CheatSniper'
+              render={<Link href='/dashboard/overview' aria-label='CheatSniper' />}
+            >
+              <Icons.logo />
+              <span className='font-semibold'>CheatSniper</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
         {filteredGroups.map((group) => (
@@ -177,7 +187,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
                     }
                     className={cn(
                       '[&_svg]:text-muted-foreground',
-                      active && 'bg-accent text-accent-foreground font-medium'
+                      active && 'bg-brand/10 text-brand font-medium'
                     )}
                   >
                     {ChildIcon && <ChildIcon />}
@@ -239,12 +249,25 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
 }
 
 function NavUser() {
-  const { user } = useUser();
-  const { organization } = useOrganization();
-  const { signOut } = useClerk();
+  const { me, roles, signOut } = useAuth();
+  const { t } = useTranslation();
   const router = useRouter();
   const { isMobile, state } = useSidebar();
   const railMenu = state === 'collapsed' && !isMobile;
+  const name = me?.user.full_name ?? '';
+  const person = (
+    <>
+      <Avatar className='size-8 rounded-lg'>
+        <AvatarFallback className='rounded-lg'>{name.slice(0, 2).toUpperCase()}</AvatarFallback>
+      </Avatar>
+      <div className='grid flex-1 text-left text-sm leading-tight'>
+        <span className='truncate font-semibold'>{name}</span>
+        <span className='text-muted-foreground truncate text-xs'>
+          {roles.map((role) => t(`roles.${role}`)).join(', ')}
+        </span>
+      </div>
+    </>
+  );
 
   return (
     <SidebarMenu>
@@ -258,12 +281,9 @@ function NavUser() {
               />
             }
           >
-            {user && <UserAvatarProfile className='size-8 rounded-lg' showInfo user={user} />}
+            {person}
             <Icons.chevronsUpDown className='text-muted-foreground ml-auto size-4' />
           </DropdownMenuTrigger>
-          {/* Desktop: opens to the right, bottom edge aligned with the content panel
-              (alignOffset -8); 8px gap when expanded, 16px off the icon rail.
-              Mobile: opens upwards inside the sheet. */}
           <DropdownMenuContent
             className={isMobile ? 'w-(--anchor-width) min-w-60' : 'w-64'}
             side={isMobile ? 'top' : 'right'}
@@ -272,36 +292,19 @@ function NavUser() {
             alignOffset={isMobile ? 0 : -8}
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel className='text-foreground px-1.5 py-1.5 font-normal'>
-                {user && <UserAvatarProfile className='size-8 rounded-lg' showInfo user={user} />}
+              <DropdownMenuLabel className='text-foreground flex items-center gap-2 px-1.5 py-1.5 font-normal'>
+                {person}
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => router.push('/dashboard/profile')}>
+              <DropdownMenuItem onClick={() => router.push('/dashboard/account')}>
                 <Icons.account />
-                Profile
+                {t('menu.account')}
               </DropdownMenuItem>
-              {organization && (
-                <DropdownMenuItem onClick={() => router.push('/dashboard/billing')}>
-                  <Icons.creditCard />
-                  Billing
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={() => router.push('/dashboard/notifications')}>
-                <Icons.notification />
-                Notifications
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/dashboard/settings')}>
-                <Icons.settings />
-                Settings
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => signOut({ redirectUrl: '/auth/sign-in' })}>
+              <DropdownMenuItem onClick={() => void signOut()}>
                 <Icons.logout aria-hidden />
-                Sign out
+                {t('shell.signOut')}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

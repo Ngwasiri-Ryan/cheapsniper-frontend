@@ -13,7 +13,7 @@ export function SettingsSection({
   return (
     <section className='flex flex-col gap-6'>
       <div className='flex flex-col gap-1'>
-        <h3 className='text-lg font-medium'>{title}</h3>
+        <h3 className='text-base font-medium'>{title}</h3>
         <p className='text-muted-foreground text-sm'>{description}</p>
       </div>
       <Separator />

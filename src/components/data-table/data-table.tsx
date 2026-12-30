@@ -36,11 +36,19 @@ import {
 interface DataTableProps<TData extends RowData> extends React.ComponentProps<'div'> {
   table: ReactTable<DataTableFeatures, TData, unknown>;
   actionBar?: React.ReactNode;
+  /** Replaces the page-number pager, for data paged by cursor. */
+  footer?: React.ReactNode;
+  emptyText?: string;
+  /** As tall as its rows, instead of filling and scrolling inside the space given. */
+  fit?: boolean;
 }
 
 export function DataTable<TData extends RowData>({
   table,
   actionBar,
+  footer,
+  emptyText,
+  fit,
   children,
   className,
   'aria-label': ariaLabel,
@@ -59,19 +67,24 @@ export function DataTable<TData extends RowData>({
       {children}
       {/* Local layout patch: table fills the remaining page height and scrolls on both axes */}
       <div className='relative flex flex-1'>
-        <div className='absolute inset-0 isolate flex overflow-hidden rounded-lg border'>
+        <div
+          className={cn(
+            'isolate flex overflow-hidden rounded-lg border border-border/60',
+            fit ? 'w-full' : 'absolute inset-0'
+          )}
+        >
           {/* ui/table's overflow-x wrapper would trap the sticky header; let ScrollArea own both axes */}
           <ScrollArea className='h-full w-full [&_[data-slot=table-container]]:overflow-visible'>
             <DataTableLayout table={table} aria-label={ariaLabel} aria-labelledby={ariaLabelledBy}>
               <DataTableHeader table={table} />
-              <DataTableBody table={table} />
+              <DataTableBody table={table} emptyText={emptyText} />
             </DataTableLayout>
             <ScrollBar orientation='horizontal' />
           </ScrollArea>
         </div>
       </div>
       <div className='flex flex-col gap-2.5'>
-        <DataTablePagination table={table} />
+        {footer === undefined ? <DataTablePagination table={table} /> : footer}
         {actionBar ? <DataTableActionBar table={table} actionBar={actionBar} /> : null}
       </div>
     </div>
@@ -124,7 +137,7 @@ function DataTableHeader<TData extends RowData>({ table }: DataTableHeaderProps<
     >
       {() => (
         // z-30 keeps the sticky header above pinned body cells (z-20) while scrolling
-        <TableHeader className='sticky top-0 z-30 bg-muted'>
+        <TableHeader className='sticky top-0 z-30 bg-background'>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className='group/row'>
               {headerGroup.headers.map((header) => (
@@ -160,7 +173,7 @@ function DataTableHeadCell<TData extends RowData>({
         <TableHead
           aria-sort={ariaSort}
           colSpan={header.colSpan}
-          className={cn('overflow-hidden', pinned && 'bg-muted')}
+          className={cn('overflow-hidden', pinned && 'bg-background')}
           style={getColumnPinningStyle(header.column)}
         >
           {header.isPlaceholder ? null : <FlexRender header={header} />}
@@ -172,9 +185,13 @@ function DataTableHeadCell<TData extends RowData>({
 
 interface DataTableBodyProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData, unknown>;
+  emptyText?: string;
 }
 
-function DataTableBody<TData extends RowData>({ table }: DataTableBodyProps<TData>) {
+function DataTableBody<TData extends RowData>({
+  table,
+  emptyText = 'No results.'
+}: DataTableBodyProps<TData>) {
   const rows = table.getRowModel().rows;
 
   if (!rows.length) {
@@ -185,9 +202,9 @@ function DataTableBody<TData extends RowData>({ table }: DataTableBodyProps<TDat
             <TableRow>
               <TableCell
                 colSpan={table.getVisibleLeafColumns().length || 1}
-                className='h-24 text-center'
+                className='text-muted-foreground h-24 whitespace-normal'
               >
-                No results.
+                {emptyText}
               </TableCell>
             </TableRow>
           </TableBody>

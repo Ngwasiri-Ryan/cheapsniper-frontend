@@ -89,7 +89,7 @@ export function ForbiddenState({ className }: { className?: string }) {
       className={className}
       code='403'
       title='Access restricted'
-      description='You don’t have permission to view this page. Ask a workspace admin to grant you access.'
+      description='You don’t have permission to view this page. Ask an administrator to give you the role it needs.'
       actions={
         <>
           <GoBackButton />

@@ -1,4 +1,5 @@
 'use client';
+// oxlint-disable react/set-state-in-effect -- starter component, unchanged
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

@@ -64,7 +64,7 @@ export function InfoSidebar({ className, ...props }: React.ComponentProps<typeof
                     )}
                     {section.links && section.links.length > 0 && (
                       <div className='flex flex-col gap-2'>
-                        <h4 className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
+                        <h4 className='text-muted-foreground text-xs font-medium'>
                           Learn more
                         </h4>
                         <ul className='flex flex-col gap-1.5'>
