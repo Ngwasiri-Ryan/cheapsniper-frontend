@@ -21,6 +21,15 @@ const NAMES: Record<string, string> = {
 export function useBreadcrumbs() {
   const { t } = useTranslation();
   const segments = usePathname().split('/').filter(Boolean).slice(1);
+  // The live view has no list of its own, and its addresses are ids: its rooms are reached
+  // from their exams.
+  if (segments[0] === 'live') {
+    const room = [
+      { title: t('menu.exams'), link: '/dashboard/exams' },
+      { title: t('live.heading'), link: `/dashboard/live/${segments[1]}` }
+    ];
+    return segments.length > 2 ? [...room, { title: t('live.camera'), link: '' }] : room;
+  }
   return segments.map((segment, index) => ({
     title: t(NAMES[segment] ?? 'common.details'),
     link: `/dashboard/${segments.slice(0, index + 1).join('/')}`

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DeleteSheet } from '@/components/delete-sheet';
@@ -7,7 +8,7 @@ import { FormSheet } from '@/components/form-sheet';
 import { Icons } from '@/components/icons';
 import { LoadError } from '@/components/load-error';
 import { StatusDot } from '@/components/status-dot';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
@@ -23,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Exam, ExamRoom, Readiness } from '@/lib/api-types';
 import { when } from '@/lib/dates';
 import { useApi, useCreate, useRun } from '@/lib/queries';
+import { CameraState } from '@/features/live/camera-tile';
 import { roomName } from './format';
 
 const TONE = { PLANNED: 'off', RUNNING: 'good', PAUSED: 'wait', ENDED: 'off' } as const;
@@ -142,6 +144,27 @@ function ReasonForm({
   );
 }
 
+/** How each camera of a running room is, asked again every few seconds (FR-207). */
+function RoomCameras({ roomId }: { roomId: string }) {
+  const { t } = useTranslation();
+  const ready = useApi<Readiness>(`/exam-rooms/${roomId}/readiness`, true, 5000);
+  if (ready.error) return <LoadError error={ready.error} onRetry={ready.reload} />;
+  if (!ready.data) return <Skeleton className='h-6 w-full' />;
+  if (!ready.data.cameras.length) {
+    return <p className='text-muted-foreground text-sm'>{t('running.noCameras')}</p>;
+  }
+  return (
+    <ul aria-label={t('rooms.cameras')} className='flex w-full flex-col gap-1 text-sm'>
+      {ready.data.cameras.map((camera) => (
+        <li key={camera.id} className='flex items-center justify-between gap-2'>
+          <span className='truncate'>{camera.label}</span>
+          <CameraState camera={camera} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 type Panel = { kind: 'start' | 'pause' | 'extend' | 'end'; room: ExamRoom };
 
 /** One card for each room of a scheduled or running exam, with what can be done to it now. */
@@ -182,11 +205,22 @@ export function RoomControl({ exam, officer }: { exam: Exam; officer: boolean })
               <StatusDot tone={TONE[room.state]} className='text-sm font-medium'>
                 {t(`running.states.${room.state}`)}
               </StatusDot>
+              {(room.state === 'RUNNING' || room.state === 'PAUSED') && (
+                <RoomCameras roomId={room.id} />
+              )}
               <div className='flex flex-wrap gap-2'>
                 {room.state === 'PLANNED' && (
                   <Button size='sm' onClick={() => begin(room)}>
                     {t('running.start')}
                   </Button>
+                )}
+                {(room.state === 'RUNNING' || room.state === 'PAUSED') && (
+                  <Link
+                    href={`/dashboard/live/${room.id}`}
+                    className={buttonVariants({ size: 'sm' })}
+                  >
+                    {t('live.watch')}
+                  </Link>
                 )}
                 {room.state === 'RUNNING' && (
                   <Button size='sm' variant='outline' onClick={open('pause', room)}>

@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { api, ApiError } from './api';
 
 /** Loads a path of the API. Leaving the screen cancels the request. */
-export function useApi<T>(path: string, enabled = true) {
+export function useApi<T>(path: string, enabled = true, everyMs?: number) {
   const query = useQuery({
     queryKey: ['api', path],
     queryFn: ({ signal }) => api<T>(path, { signal }),
@@ -15,6 +15,7 @@ export function useApi<T>(path: string, enabled = true) {
     staleTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
+    refetchInterval: everyMs,
     // A new page or filter keeps the old rows until the new ones arrive.
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1].split('?')[0] === path.split('?')[0] ? previous : undefined

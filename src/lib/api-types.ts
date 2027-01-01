@@ -214,9 +214,45 @@ export type Planning = {
 };
 
 export type Readiness = {
-  cameras: { id: string; label: string; status: string }[];
+  exam_id: string;
+  course_code: string;
+  room: string;
+  state: 'PLANNED' | 'RUNNING' | 'PAUSED' | 'ENDED';
+  ends_at: string;
+  cameras: {
+    id: string;
+    label: string;
+    status: 'UNKNOWN' | 'ONLINE' | 'DEGRADED' | 'OFFLINE';
+    degraded_reason: 'COVERED' | 'MOVED' | 'FROZEN' | null;
+  }[];
   cameras_ready: boolean;
   students: number;
   students_without_template: number;
   opens_at: string;
+};
+
+export type Alert = {
+  id: string;
+  type: 'PHONE_DETECTED' | 'UNKNOWN_PERSON' | 'UNVERIFIED_PERSON' | 'IDENTITY_CHANGED';
+  severity: 'LOW' | 'MEDIUM' | 'HIGH';
+  status: 'NEW' | 'ACKNOWLEDGED' | 'DISMISSED' | 'ESCALATED';
+  event_count: number;
+  first_event_at: string;
+  last_event_at: string;
+  camera_label: string | null;
+  confidence: number | null;
+  duration_ms: number | null;
+  picture_id: string | null;
+};
+
+export type AlertDetail = Alert & {
+  events: {
+    id: string;
+    started_at: string;
+    ended_at: string | null;
+    duration_ms: number | null;
+    confidence: number | null;
+    camera_label: string | null;
+    picture_id: string | null;
+  }[];
 };

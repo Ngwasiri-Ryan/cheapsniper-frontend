@@ -595,7 +595,7 @@
     "cameras": "Cameras online at their last check: {{online}} of {{count}}",
     "noCameras": "This room has no camera in use.",
     "templates": "Students without a face template: {{missing}} of {{count}}. Staff check them in person.",
-    "noCapture": "Nothing is filmed or recorded yet: live video comes later in this phase.",
+    "noCapture": "Once started, the cameras can be viewed live. A phone in view is kept as an alert with a picture. No video is recorded.",
     "opens": "The exam starts on {{start}}. This room can be started from {{time}}, 60 minutes before.",
     "notYet": "{{name}} cannot be started yet",
     "ok": "OK",
@@ -607,6 +607,55 @@
     "resumed": "Room resumed.",
     "extended": "Room extended.",
     "ended": "Room ended.",
-    "abandoned": "Exam abandoned."
+    "abandoned": "Exam abandoned.",
+    "camera": {
+      "UNKNOWN": "Waiting",
+      "ONLINE": "Online",
+      "DEGRADED": "Needs attention",
+      "OFFLINE": "Offline",
+      "COVERED": "Covered or blurred",
+      "MOVED": "Moved",
+      "FROZEN": "Picture frozen"
+    }
+  },
+  "live": {
+    "heading": "Live view",
+    "camera": "Camera",
+    "watch": "Watch live",
+    "back": "Back to the exam",
+    "enlarge": "Enlarge",
+    "pictureOf": "Live picture from {{camera}}",
+    "connecting": "Connecting to the camera…",
+    "lost": "Connection lost. This is not live. Trying again…",
+    "waiting": "Waiting for the camera.",
+    "offline": "The camera is offline. It is being tried again.",
+    "notRunning": "This room is not running, so there is nothing to show.",
+    "noCamera": "This camera is not one of this room's cameras.",
+    "hold": "Hold picture",
+    "goLive": "Back to live",
+    "lastPicture": "Last picture: {{time}}",
+    "heldAt": "Held picture from {{time}}. Nothing is saved.",
+    "warning": {
+      "COVERED": "The camera is covered or blurred.",
+      "MOVED": "The camera has moved from where it was.",
+      "FROZEN": "The picture is not changing."
+    }
+  },
+  "alerts": {
+    "heading": "Alerts",
+    "none": "Nothing has been observed in this room.",
+    "noPicture": "No picture yet",
+    "times": "Seen {{count}} times",
+    "observed": "What the system observed. It is for a person to judge what it means.",
+    "pictureAt": "Picture taken at {{time}}",
+    "lasted": "lasted {{seconds}} s",
+    "ongoing": "still going on",
+    "certainty": "{{percent}}% sure",
+    "type": {
+      "PHONE_DETECTED": "Phone seen",
+      "UNKNOWN_PERSON": "Unknown person",
+      "UNVERIFIED_PERSON": "Person not verified",
+      "IDENTITY_CHANGED": "Different person at a seat"
+    }
   }
 }

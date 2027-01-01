@@ -65,6 +65,10 @@ test('a room is started, paused, extended and ended (UC-07)', async ({ page }) =
   await expect(panel).toContainText('This room has no camera in use.');
   await panel.getByRole('button', { name: 'Start anyway' }).click();
   await expect(room).toContainText('Running');
+  await room.getByRole('link', { name: 'Watch live' }).click();
+  await expect(page.getByText('This room has no camera in use.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Alerts' })).toContainText('Nothing has been observed');
+  await page.getByRole('link', { name: 'Back to the exam' }).click();
   await room.getByRole('button', { name: 'Pause' }).click();
   await panel.getByLabel('Reason').fill('fire alarm');
   await panel.getByRole('button', { name: 'Pause' }).click();
