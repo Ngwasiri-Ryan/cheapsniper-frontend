@@ -50,6 +50,7 @@ export function ListTable<T extends RowData>({
   emptyText,
   fit,
   pageSize = 10,
+  numbered,
   className
 }: {
   columns: Columns<T>;
@@ -66,6 +67,8 @@ export function ListTable<T extends RowData>({
   fit?: boolean;
   /** Rows on a page, for a list that arrived whole. */
   pageSize?: number;
+  /** Numbers the rows, counting on from page to page. */
+  numbered?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -79,10 +82,23 @@ export function ListTable<T extends RowData>({
     [cursor, rows, page, local.size]
   );
   const size = cursor?.size ?? local.size;
+  const first = ((cursor?.page ?? page) - 1) * size;
+  const all: Columns<T> = numbered
+    ? [
+        {
+          id: 'number',
+          header: '#',
+          cell: ({ row }) => (
+            <span className='text-muted-foreground tabular-nums'>{first + row.index + 1}</span>
+          )
+        },
+        ...columns
+      ]
+    : columns;
   const { table } = {
     table: useTable({
       features: dataTableFeatures,
-      columns,
+      columns: all,
       data: shown ?? [],
       manualPagination: true,
       manualSorting: true,
@@ -97,7 +113,7 @@ export function ListTable<T extends RowData>({
       {error ? (
         <LoadError error={error} onRetry={onRetry} />
       ) : loading ? (
-        <DataTableSkeleton columnCount={columns.length} rowCount={5} withPagination={false} />
+        <DataTableSkeleton columnCount={all.length} rowCount={5} withPagination={false} />
       ) : (
         <DataTable
           table={table}

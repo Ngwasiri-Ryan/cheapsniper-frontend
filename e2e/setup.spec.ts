@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { createAccount, field, firstSignIn } from './accounts';
+import { createAccount, field, firstSignIn, openStudents, openRooms } from './accounts';
 
 const run = Date.now().toString(36);
 
@@ -8,7 +8,7 @@ test('set up a room, a camera and a student with consent', async ({ page }) => {
   test.setTimeout(150_000);
   await firstSignIn(page, `setup-${run}`, createAccount(`setup-${run}`, `Setup ${run}`, 'ADMIN'));
 
-  await page.getByRole('link', { name: 'Rooms and cameras' }).click();
+  await openRooms(page, 'Rooms');
   await page.getByRole('button', { name: 'New room' }).click();
   await page.getByLabel(field('Building')).fill('Main');
   await page.getByLabel(field('Room')).fill(run);
@@ -36,12 +36,13 @@ test('set up a room, a camera and a student with consent', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Test connection' }).click();
   await expect(page.getByText(/cannot be reached|did not answer/)).toBeVisible({ timeout: 20_000 });
 
-  await page.getByRole('link', { name: 'Students' }).click();
+  await openStudents(page);
   await page.getByRole('button', { name: 'New student' }).click();
   await page.getByLabel(field('Matricule')).fill(`e2e-${run}`);
   await page.getByLabel(field('Full name')).fill(`Demo ${run}`);
   await page.getByRole('button', { name: 'Add student' }).click();
   await page.getByRole('link', { name: `Demo ${run}` }).click();
+  await page.getByRole('tab', { name: 'Photos and consent' }).click();
   await page.getByRole('button', { name: 'Record consent' }).click();
   await expect(page.getByRole('button', { name: 'Withdraw consent' })).toBeVisible();
   // A picture without a face is refused; a drawn (invented) face is accepted.
@@ -62,10 +63,11 @@ test('set up a room, a camera and a student with consent', async ({ page }) => {
   await page.getByLabel(field('Programme (optional)')).fill('Computer Science');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Overview' }).click();
   await expect(page.getByRole('group', { name: 'Details' })).toContainText('Computer Science');
 
   // Import: look first, then apply.
-  await page.getByRole('link', { name: 'Students' }).first().click();
+  await openStudents(page);
   await page.getByRole('link', { name: 'Import students' }).click();
   const csv = `matricule,full_name,programme\nimp-${run},Imported ${run},Physics\nx,Short,\n`;
   await page

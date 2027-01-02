@@ -17,7 +17,16 @@ export function useNavGroups(): NavGroup[] {
           label: t(group.label),
           items: group.items
             .filter((item) => !item.access || item.access.some((role) => roles.includes(role)))
-            .map((item) => ({ ...item, title: t(item.title) }))
+            .map((item) => ({
+              ...item,
+              title: t(item.title),
+              // A page a role may not open is not offered to it.
+              items: item.items
+                ?.filter(
+                  (child) => !child.access || child.access.some((role) => roles.includes(role))
+                )
+                .map((child) => ({ ...child, title: t(child.title) }))
+            }))
         }))
         .filter((group) => group.items.length > 0),
     [roles, t]

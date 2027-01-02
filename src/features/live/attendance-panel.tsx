@@ -9,12 +9,13 @@ import { RowButtons } from '@/components/row-buttons';
 import { StatusDot } from '@/components/status-dot';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { api } from '@/lib/api';
 import type { Attendance, AttendanceRow } from '@/lib/api-types';
-import { ifMatch, useApi, useRun } from '@/lib/queries';
+import { ifMatch, useApi, useCreate, useRun } from '@/lib/queries';
 
 const TONE = { PRESENT: 'good', ABSENT: 'off', LEFT_EARLY: 'wait' } as const;
 const STATUSES = ['PRESENT', 'ABSENT', 'LEFT_EARLY'] as const;
@@ -68,14 +69,55 @@ function ChangeForm({
   );
 }
 
+function LeaveForm({ onSave }: { onSave: (reason: string) => Promise<unknown> }) {
+  const { t } = useTranslation();
+  const [reason, setReason] = useState('');
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSave(reason.trim());
+      }}
+    >
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor='leave-reason'>{t('common.reason')}</FieldLabel>
+          <Input
+            id='leave-reason'
+            required
+            maxLength={300}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </Field>
+        <Button type='submit' disabled={!reason.trim()}>
+          {t('common.save')}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
 /** Who is in the room: marked by face where everyone agreed to it, and by staff (FR-601 to 603). */
-export function AttendancePanel({ examRoomId }: { examRoomId: string }) {
+export function AttendancePanel({ examRoomId, running }: { examRoomId: string; running: boolean }) {
   const { t } = useTranslation();
   const run = useRun();
   const path = `/exam-rooms/${examRoomId}/attendance`;
   const attendance = useApi<Attendance>(path, true, 5000);
   const [editing, setEditing] = useState<AttendanceRow | null>(null);
+  const [leaving, setLeaving] = useState<AttendanceRow | null>(null);
+  const create = useCreate();
   const data = attendance.data;
+  const back = (row: AttendanceRow) =>
+    run(
+      () =>
+        api(`/breaks/${row.break_id}`, {
+          method: 'PATCH',
+          body: {},
+          headers: ifMatch(row.break_version!)
+        }),
+      t('attendance.returned')
+    );
 
   const columns: Columns<AttendanceRow> = [
     { id: 'matricule', header: t('students.matricule'), cell: ({ row }) => row.original.matricule },
@@ -105,6 +147,41 @@ export function AttendancePanel({ examRoomId }: { examRoomId: string }) {
       header: t('attendance.firstSeen'),
       cell: ({ row }) =>
         row.original.first_seen_at ? new Date(row.original.first_seen_at).toLocaleTimeString() : '—'
+    },
+    {
+      id: 'out',
+      header: t('attendance.break'),
+      cell: ({ row: { original: row } }) => (
+        <div className='flex items-center gap-2'>
+          <span className='tabular-nums'>
+            {row.out_since
+              ? t('attendance.outSince', { time: new Date(row.out_since).toLocaleTimeString() })
+              : row.minutes_out
+                ? t('attendance.minutesOut', { count: row.minutes_out })
+                : '—'}
+          </span>
+          {running && row.out_since && (
+            <Button
+              size='sm'
+              variant='outline'
+              aria-label={`${t('attendance.back')}: ${row.full_name}`}
+              onClick={() => void back(row)}
+            >
+              {t('attendance.back')}
+            </Button>
+          )}
+          {running && !row.out_since && row.status === 'PRESENT' && (
+            <Button
+              size='sm'
+              variant='ghost'
+              aria-label={`${t('attendance.leave')}: ${row.full_name}`}
+              onClick={() => setLeaving(row)}
+            >
+              {t('attendance.leave')}
+            </Button>
+          )}
+        </div>
+      )
     },
     {
       id: 'actions',
@@ -170,6 +247,30 @@ export function AttendancePanel({ examRoomId }: { examRoomId: string }) {
           />
         )}
       </FormSheet>
+      <Dialog open={leaving !== null} onOpenChange={(next) => !next && setLeaving(null)}>
+        <DialogContent>
+          {leaving && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{t('attendance.leaveTitle', { name: leaving.full_name })}</DialogTitle>
+              </DialogHeader>
+              <LeaveForm
+                onSave={async (reason) => {
+                  const saved = await run(
+                    () =>
+                      create(`/exam-rooms/${examRoomId}/breaks`, {
+                        student_id: leaving.student_id,
+                        reason
+                      }),
+                    t('attendance.left')
+                  );
+                  if (saved) setLeaving(null);
+                }}
+              />
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useQueryState } from 'nuqs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DeleteSheet } from '@/components/delete-sheet';
@@ -8,15 +9,16 @@ import { SearchInput } from '@/components/filters';
 import { FormSheet } from '@/components/form-sheet';
 import { Icons } from '@/components/icons';
 import { ListTable, type Columns } from '@/components/list-table';
-import { Metric } from '@/components/metric';
+import { KpiRow } from '@/components/kpi';
 import { RowButtons } from '@/components/row-buttons';
 import { StatusDot } from '@/components/status-dot';
 import { api } from '@/lib/api';
-import type { Room } from '@/lib/api-types';
+import type { Room, RoomFigures } from '@/lib/api-types';
 import type { ApiError } from '@/lib/api';
-import { ifMatch, useCreate, useRun } from '@/lib/queries';
+import { ifMatch, useApi, useCreate, useRun } from '@/lib/queries';
 import { roomName } from '@/features/exams/format';
 import { RoomForm } from './room-form';
+import { roomKpis } from './kpis';
 
 export function RoomsTab({
   rooms,
@@ -37,7 +39,11 @@ export function RoomsTab({
   const { t } = useTranslation();
   const run = useRun();
   const create = useCreate();
-  const [query, setQuery] = useState('');
+  // A graph links here with the room or building it counted.
+  const [wanted, setWanted] = useQueryState('q');
+  const query = wanted ?? '';
+  const setQuery = (value: string) => void setWanted(value || null);
+  const figures = useApi<RoomFigures>('/summary/rooms', true, 30000).data;
   const [edited, setEdited] = useState<Room | null>(null);
   const [doomed, setDoomed] = useState<Room | null>(null);
 
@@ -53,8 +59,6 @@ export function RoomsTab({
   const found = rooms?.filter((room) =>
     roomName(room).toLowerCase().includes(query.trim().toLowerCase())
   );
-  const figure = (of: (all: Room[]) => number) => (rooms ? of(rooms).toLocaleString() : '—');
-
   const columns: Columns<Room> = [
     { id: 'building', header: t('rooms.building'), cell: ({ row }) => row.original.building },
     { id: 'name', header: t('rooms.name'), cell: ({ row }) => row.original.name },
@@ -98,28 +102,15 @@ export function RoomsTab({
 
   return (
     <div className='flex flex-1 flex-col gap-4'>
-      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-12'>
-        <Metric
-          hero
-          label={t('rooms.kpi.total')}
-          value={figure((all) => all.length)}
-          context={t('rooms.kpi.inUse', { count: rooms?.filter((r) => r.is_active).length ?? 0 })}
-          icon={Icons.workspace}
-        />
-        <Metric
-          label={t('rooms.kpi.seats')}
-          value={figure((all) => all.reduce((sum, r) => sum + r.capacity, 0))}
-          context={t('rooms.kpi.seatsHelp')}
-          icon={Icons.teams}
-        />
-        <Metric
-          label={t('rooms.kpi.uncovered')}
-          value={figure((all) => all.filter((r) => !r.camera_count).length)}
-          context={t('rooms.kpi.uncoveredHelp')}
-          icon={Icons.video}
-        />
-      </div>
+      <KpiRow
+        items={roomKpis(
+          figures,
+          ['rooms', 'active', 'seats', 'buildings', 'without_camera', 'booked_week'],
+          t
+        )}
+      />
       <ListTable
+        numbered
         columns={columns}
         rows={found}
         loading={loading}

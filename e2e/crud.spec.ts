@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { createAccount, field, firstSignIn, signOut } from './accounts';
+import { createAccount, field, firstSignIn, signOut, openStudents, openRooms, openArea } from './accounts';
 
 const run = Date.now().toString(36);
 const face = fileURLToPath(new URL('fixtures/drawn-face.jpg', import.meta.url));
@@ -21,7 +21,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await firstSignIn(page, `crud-${run}`, admin);
 
   // Rooms: add, edit, and a refused delete while a camera is in it.
-  await page.getByRole('link', { name: 'Rooms and cameras' }).click();
+  await openRooms(page, 'Rooms');
   for (const name of [`A-${run}`, `B-${run}`]) {
     await page.getByRole('button', { name: 'New room' }).click();
     await panel(page).getByLabel(field('Building')).fill('Crud');
@@ -37,7 +37,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await expect(page.getByRole('row', { name: `A-${run}` })).toContainText('25');
 
   // The camera registry: add to a room, move it to another, then delete it.
-  await page.getByRole('tab', { name: 'Cameras' }).click();
+  await openRooms(page, 'Cameras');
   await page.getByRole('button', { name: 'New camera' }).click();
   await panel(page).getByRole('combobox', { name: 'Room' }).click();
   await page.getByRole('option', { name: `Crud A-${run}` }).click();
@@ -48,14 +48,14 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await page.getByLabel('Search by label or address').fill(run);
   await expect(page.getByRole('row', { name: `Cam ${run}` })).toContainText(`Crud A-${run}`);
 
-  await page.getByRole('tab', { name: 'Rooms' }).click();
+  await openRooms(page, 'Rooms');
   await page.getByLabel('Search rooms').fill(run);
   await page.getByRole('button', { name: `Delete Crud A-${run}` }).click();
   await panel(page).getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText('This room still has cameras or exams.')).toBeVisible();
   await panel(page).getByRole('button', { name: 'Cancel' }).click();
 
-  await page.getByRole('tab', { name: 'Cameras' }).click();
+  await openRooms(page, 'Cameras');
   await page.getByRole('button', { name: `Edit Cam ${run}` }).click();
   await panel(page).getByRole('combobox', { name: 'Room' }).click();
   await page.getByRole('option', { name: `Crud B-${run}` }).click();
@@ -63,7 +63,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await expect(page.getByRole('row', { name: `Cam ${run}` })).toContainText(`Crud B-${run}`);
 
   // A student with three headshots.
-  await page.getByRole('link', { name: 'Students' }).click();
+  await openStudents(page);
   await page.getByRole('button', { name: 'New student' }).click();
   await panel(page).getByLabel(field('Matricule')).fill(`cr-${run}`);
   await panel(page).getByLabel(field('Full name')).fill(`Person ${run}`);
@@ -80,6 +80,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await expect(page.getByRole('heading', { name: `Person ${run}` })).toBeVisible({
     timeout: 60_000
   });
+  await page.getByRole('tab', { name: 'Photos and consent' }).click();
   for (const angle of ['Front', 'Left', 'Right']) {
     const picture = page.getByRole('img', { name: `${angle} photo of Person ${run}` });
     await expect(picture).toBeVisible();
@@ -87,6 +88,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
       .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
   }
+  await page.getByRole('tab', { name: 'Overview' }).click();
   const details = page.getByRole('group', { name: 'Details' });
   await expect(details).toContainText('3/3');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
@@ -95,7 +97,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await expect(details).toContainText(`Renamed ${run}`);
 
   // From the list too.
-  await page.locator('[data-sidebar="menu-button"][aria-label="Students"]').click();
+  await openStudents(page);
   await page.getByLabel('Search by name or matricule').fill(run);
   await page.getByRole('button', { name: `Edit Renamed ${run}` }).click();
   await panel(page).getByLabel(field('Programme (optional)')).fill('Physics');
@@ -103,7 +105,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await expect(page.getByRole('row', { name: `Renamed ${run}` })).toContainText('Physics');
 
   // Users: an unused account can be edited and deleted.
-  await page.getByRole('link', { name: 'Users' }).click();
+  await openArea(page, 'Users', 'All users');
   await page.getByRole('button', { name: 'New user' }).click();
   await panel(page).getByLabel(field('Username')).fill(`spare-${run}`);
   await panel(page).getByLabel(field('Full name')).fill(`Spare ${run}`);
@@ -122,7 +124,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
   // An officer plans an exam with the student in it.
   await signOut(page, `Crud ${run}`);
   await firstSignIn(page, `crudo-${run}`, officer);
-  await page.locator('[data-sidebar="menu-button"][aria-label="Exams"]').click();
+  await openArea(page, 'Exams', 'All exams');
   await page.getByRole('link', { name: 'New exam' }).click();
   await page.getByLabel(field('Course code')).fill(`K-${run}`.slice(0, 20));
   await page.getByLabel(field('Course name')).fill('Deletion');
@@ -158,7 +160,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await expect(page.getByRole('cell', { name: `Crud B-${run}` })).toBeHidden();
 
   // The exam itself, from the list: edit, then delete.
-  await page.locator('[data-sidebar="menu-button"][aria-label="Exams"]').click();
+  await openArea(page, 'Exams', 'All exams');
   await page.getByLabel('Search by course').fill(`K-${run}`.slice(0, 20));
   await page.getByRole('button', { name: /^Edit K-/ }).click();
   await panel(page).getByLabel(field('Course name')).fill('Removal');
@@ -169,7 +171,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await expect(page.getByRole('row', { name: /Removal/ })).toBeHidden();
 
   // The student, erased from the list: the matricule has to be typed.
-  await page.getByRole('link', { name: 'Students' }).click();
+  await openStudents(page);
   await page.getByLabel('Search by name or matricule').fill(run);
   await page.getByRole('button', { name: `Delete Renamed ${run}` }).click();
   const erase = panel(page).getByRole('button', { name: 'Delete', exact: true });
@@ -186,12 +188,12 @@ test('every table edits and deletes its rows', async ({ page }) => {
   await page.getByLabel(field('Username')).fill(`crud-${run}`);
   await page.getByLabel(field('Password')).fill('a long e2e passphrase');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('link', { name: 'Rooms and cameras' }).click();
-  await page.getByRole('tab', { name: 'Cameras' }).click();
+  await openRooms(page, 'Rooms');
+  await openRooms(page, 'Cameras');
   await page.getByLabel('Search by label or address').fill(run);
   await page.getByRole('button', { name: `Delete Cam ${run}` }).click();
   await confirmDelete(page);
-  await page.getByRole('tab', { name: 'Rooms' }).click();
+  await openRooms(page, 'Rooms');
   await page.getByLabel('Search rooms').fill(run);
   for (const name of [`A-${run}`, `B-${run}`]) {
     await page.getByRole('button', { name: `Delete Crud ${name}` }).click();
@@ -202,7 +204,7 @@ test('every table edits and deletes its rows', async ({ page }) => {
 
 test('long lists are paged', async ({ page }) => {
   await firstSignIn(page, `page-${run}`, createAccount(`page-${run}`, `Pager ${run}`, 'ADMIN'));
-  await page.getByRole('link', { name: 'Audit log' }).click();
+  await openArea(page, 'Audit log', 'Log');
   await page.getByLabel('Rows per page').selectOption('5');
   await expect(page.locator('tbody tr')).toHaveCount(5);
   const first = await page.locator('tbody tr').first().innerText();

@@ -1,3 +1,4 @@
+import type { Unit } from './period';
 export type Role = 'ADMIN' | 'OFFICER' | 'INVIGILATOR' | 'REVIEWER' | 'AUDITOR';
 export const ROLES: Role[] = ['ADMIN', 'OFFICER', 'INVIGILATOR', 'REVIEWER', 'AUDITOR'];
 
@@ -231,30 +232,122 @@ export type Readiness = {
   opens_at: string;
 };
 
+export type Severity = 'LOW' | 'MEDIUM' | 'HIGH';
+export type AlertStatus = 'NEW' | 'ACKNOWLEDGED' | 'DISMISSED' | 'ESCALATED';
+export type Named = { id: string; full_name: string };
+export type StudentRef = Named & { matricule: string };
+
 export type Alert = {
   id: string;
-  type: 'PHONE_DETECTED' | 'UNKNOWN_PERSON' | 'UNVERIFIED_PERSON' | 'IDENTITY_CHANGED';
-  severity: 'LOW' | 'MEDIUM' | 'HIGH';
-  status: 'NEW' | 'ACKNOWLEDGED' | 'DISMISSED' | 'ESCALATED';
+  exam_room_id: string;
+  exam_id: string;
+  course_code: string;
+  room: string;
+  exam_mode: string;
+  type: 'PHONE_DETECTED' | 'UNKNOWN_PERSON' | 'UNVERIFIED_PERSON' | 'IDENTITY_CHANGED' | 'MANUAL';
+  severity: Severity;
+  status: AlertStatus;
   event_count: number;
   first_event_at: string;
   last_event_at: string;
+  version: number;
+  needs_second_look: boolean;
+  reraise_count: number;
+  incident_id: string | null;
+  incident_reference: string | null;
+  student: StudentRef | null;
+  source: 'AUTO' | 'MANUAL';
+  observed_type: 'PHONE' | 'IDENTITY' | 'OTHER' | null;
   camera_label: string | null;
   confidence: number | null;
   duration_ms: number | null;
   picture_id: string | null;
 };
 
+export type Sighting = {
+  id: string;
+  started_at: string;
+  ended_at: string | null;
+  duration_ms: number | null;
+  confidence: number | null;
+  source: 'AUTO' | 'MANUAL';
+  observed_type: string | null;
+  camera_label: string | null;
+  picture_id: string | null;
+};
+
+export type AlertAction = {
+  action: string;
+  reason: string | null;
+  note: string | null;
+  actor: string;
+  at: string;
+};
+
 export type AlertDetail = Alert & {
-  events: {
-    id: string;
-    started_at: string;
-    ended_at: string | null;
-    duration_ms: number | null;
-    confidence: number | null;
-    camera_label: string | null;
-    picture_id: string | null;
+  events: Sighting[];
+  actions: AlertAction[];
+  may_act: boolean;
+  may_second_look: boolean;
+};
+
+export type AlertPage = { items: Alert[]; total: number; next_cursor: string | null };
+
+export type IncidentStatus = 'OPEN' | 'ASSIGNED' | 'DECIDED' | 'APPEALED' | 'VOIDED';
+export type Outcome = 'CONFIRMED' | 'DISMISSED' | 'INCONCLUSIVE';
+
+export type Incident = {
+  id: string;
+  reference: string;
+  status: IncidentStatus;
+  outcome: Outcome | null;
+  version: number;
+  opened_at: string;
+  exam_room_id: string;
+  exam_id: string;
+  course_code: string;
+  course_name: string;
+  room: string;
+  student: StudentRef | null;
+  reviewer: Named | null;
+  legal_hold: boolean;
+  picture_id: string | null;
+};
+
+export type IncidentDetail = Incident & {
+  summary: string;
+  opened_by: string | null;
+  notified_at: string | null;
+  appeal_deadline: string | null;
+  appeal_reason: string | null;
+  void_reason: string | null;
+  hold_reason: string | null;
+  release_requested_by: string | null;
+  release_approved_by: string | null;
+  release_at: string | null;
+  alerts: (Alert & { events: Sighting[]; actions: AlertAction[] })[];
+  decisions: {
+    reviewer: string;
+    outcome: Outcome;
+    justification: string;
+    is_appeal: boolean;
+    at: string;
   }[];
+  attendance: { status: string; arrived_late: boolean; first_seen_at: string | null } | null;
+  breaks: { left_at: string; returned_at: string | null; reason: string }[];
+  may: Record<
+    | 'assign'
+    | 'decide'
+    | 'decline'
+    | 'void'
+    | 'add_alerts'
+    | 'appeal'
+    | 'letter'
+    | 'hold'
+    | 'request_release'
+    | 'approve_release',
+    boolean
+  >;
 };
 
 export type AttendanceRow = {
@@ -267,6 +360,10 @@ export type AttendanceRow = {
   first_seen_at: string | null;
   last_seen_at: string | null;
   version: number;
+  break_id: string | null;
+  out_since: string | null;
+  break_version: number | null;
+  minutes_out: number;
 };
 
 export type Attendance = {
@@ -277,4 +374,244 @@ export type Attendance = {
   late: number;
   face_check: 'ON' | 'OFF' | 'NO_CONSENT' | 'NO_TEMPLATE';
   students_not_checked: number;
+};
+
+export type WaitingKind =
+  | 'alerts_open'
+  | 'second_looks'
+  | 'appeals'
+  | 'cases_to_decide'
+  | 'cameras_offline'
+  | 'role_approvals';
+
+export type Waiting = { total: number; items: { kind: WaitingKind; count: number }[] };
+
+export type StudentFigures = {
+  total: number;
+  granted: number;
+  none: number;
+  withdrawn: number;
+  photographed: number;
+  ready: number;
+  by_programme: {
+    programme: string | null;
+    other: number;
+    granted: number;
+    none: number;
+    withdrawn: number;
+  }[];
+  unit: Unit;
+  per_month: { month: string; added: number }[];
+  programmes: string[];
+};
+
+export type AttendanceRecord = {
+  exam_id: string;
+  course_code: string;
+  course_name: string;
+  starts_at: string;
+  building: string;
+  room: string;
+  status: 'ABSENT' | 'PRESENT' | 'LEFT_EARLY';
+  arrived_late: boolean;
+  method: 'FACE' | 'CHECK_IN' | 'MANUAL' | null;
+  first_seen_at: string | null;
+  last_seen_at: string | null;
+};
+
+export type OneStudentFigures = {
+  expected: number;
+  attended: number;
+  left_early: number;
+  late: number;
+  alerts: number;
+  cases: number;
+  records: AttendanceRecord[] | null;
+};
+
+export type RoomFigures = {
+  rooms: number;
+  active: number;
+  seats: number;
+  buildings: number;
+  without_camera: number;
+  booked_week: number;
+  cameras: number;
+  online: number;
+  degraded: number;
+  offline: number;
+  unknown: number;
+  disabled: number;
+  cameras_per_room: { room: string; online: number; attention: number; other: number }[];
+  seats_by_building: { building: string; seats: number }[];
+  unit: Unit;
+  outages_per_week: {
+    week: string;
+    offline: number;
+    covered: number;
+    moved: number;
+    frozen: number;
+  }[];
+  camera_days: { title: string; day: string; count: number }[];
+  outage_hours: { at: string; count: number }[];
+  room_weeks: { title: string; day: string; count: number; classroom_id: string }[];
+};
+
+type AttendanceCounts = { present: number; absent: number; left_early: number };
+
+export type AttendanceFigures = AttendanceCounts & {
+  expected: number;
+  late: number;
+  by_face: number;
+  by_staff: number;
+  by_check_in: number;
+  unit: Unit;
+  per_week: (AttendanceCounts & { week: string })[];
+  by_programme: (AttendanceCounts & { programme: string | null; expected: number; late: number })[];
+  programme_weeks: { title: string; day: string; count: number }[];
+  arrivals: { minute: number; count: number }[];
+  programmes: string[];
+};
+
+export type AttendanceItem = Omit<AttendanceRecord, 'last_seen_at'> & {
+  enrolment_id: string;
+  student_id: string;
+  matricule: string;
+  full_name: string;
+  programme: string | null;
+};
+
+export type StudentAttendance = AttendanceCounts & {
+  student_id: string;
+  matricule: string;
+  full_name: string;
+  programme: string | null;
+  expected: number;
+  late: number;
+};
+
+export type ExamFigures = Record<
+  | 'total'
+  | 'draft'
+  | 'scheduled'
+  | 'running'
+  | 'ended'
+  | 'under_review'
+  | 'closed'
+  | 'cancelled'
+  | 'abandoned'
+  | 'places',
+  number
+> & {
+  graphs: {
+    unit: Unit;
+    per_week: ({ week: string } & Record<
+      'draft' | 'scheduled' | 'running' | 'completed' | 'cancelled',
+      number
+    >)[];
+    places_per_week: { week: string; filled: number; free: number }[];
+    slots: { at: string; count: number }[];
+    gaps: { rooms: number; without_invigilator: number; without_camera: number };
+  } | null;
+};
+
+export type AlertFigures = Record<
+  'total' | 'open' | 'high_open' | 'last_day' | 'dismissed' | 'escalated',
+  number
+> & {
+  second_looks: number | null;
+  median_seconds: number | null;
+  unit: Unit;
+  per_week: ({ week: string } & Record<'phone' | 'identity' | 'noted' | 'other', number>)[];
+  kinds: {
+    title: 'phone' | 'identity' | 'noted' | 'other';
+    day: Alert['severity'];
+    count: number;
+  }[];
+  response: { minutes: number; count: number }[];
+  officer: {
+    funnel: Record<'raised' | 'handled' | 'escalated' | 'confirmed', number>;
+    hours: { at: string; count: number }[];
+    false_alarms: { title: string; count: number; camera_id: string }[];
+  } | null;
+};
+
+export type CaseFigures = Record<
+  | 'total'
+  | 'open'
+  | 'assigned'
+  | 'decided'
+  | 'appealed'
+  | 'voided'
+  | 'confirmed'
+  | 'dismissed'
+  | 'inconclusive',
+  number
+> & {
+  ages: Record<'week' | 'fortnight' | 'month' | 'older', number>;
+  officer: {
+    unit: Unit;
+    per_month: { month: string; opened: number; closed: number }[];
+    appeals: Record<'waiting' | 'confirmed' | 'dismissed' | 'inconclusive', number>;
+  } | null;
+};
+
+type WeekCount = { week: string; count: number };
+
+export type UserFigures = {
+  total: number;
+  active: number | null;
+  deactivated: number | null;
+  never_signed_in: number | null;
+  awaiting_approval: number;
+  roles: Record<'admin' | 'officer' | 'invigilator' | 'reviewer' | 'auditor', number>;
+  unit: Unit;
+  sign_ins_per_week: WeekCount[] | null;
+};
+
+export type AuditFigures = Record<
+  | 'last_day'
+  | 'last_week'
+  | 'people'
+  | 'sign_ins'
+  | 'failed'
+  | 'views'
+  | 'total'
+  | 'all_sign_ins'
+  | 'all_failed'
+  | 'all_evidence_views'
+  | 'all_photo_views',
+  number
+> & {
+  per_day: ({ day: string } & Record<'sessions' | 'failed' | 'views' | 'changes', number>)[];
+  views_per_week: WeekCount[];
+  day_unit: Unit;
+  week_unit: Unit;
+};
+
+export type HomeFigures = {
+  institution: string | null;
+  last_sign_in: string | null;
+  ip: string | null;
+  user_agent: string | null;
+  next_exam: { id: string; course_code: string; starts_at: string } | null;
+  students: number | null;
+  exams: number | null;
+  open_alerts: number | null;
+  severities: Record<'high' | 'medium' | 'low', number> | null;
+  open_cases: number | null;
+  staff: number | null;
+  buildings:
+    | { building: string; rooms: number; seats: number; cameras: number; online: number }[]
+    | null;
+  my_rooms:
+    | {
+        exam_id: string;
+        course_code: string;
+        room: string;
+        starts_at: string;
+        ends_at: string;
+        state: string;
+      }[]
+    | null;
 };

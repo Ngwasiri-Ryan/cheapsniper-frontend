@@ -1,7 +1,10 @@
 'use client';
 
 import { PersonName } from '@/components/person-name';
-import { SearchInput } from '@/components/filters';
+import { filterClass, SearchInput } from '@/components/filters';
+import { KpiRow } from '@/components/kpi';
+import { StatusPills } from '@/components/status-pills';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { StatusDot } from '@/components/status-dot';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,9 +22,18 @@ import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { useAuth } from '@/features/auth/auth-provider';
 import { api } from '@/lib/api';
-import { ROLES, type Page as ApiPage, type Role, type User } from '@/lib/api-types';
+import {
+  ROLES,
+  type Page as ApiPage,
+  type Role,
+  type User,
+  type UserFigures
+} from '@/lib/api-types';
+import { userKpis } from './kpis';
 import { useAppForm } from '@/lib/form';
 import { ifMatch, useApi, useCreate, useRun } from '@/lib/queries';
+import { DrillBar } from '@/components/drill-bar';
+import { drillPath, useDrill } from '@/lib/drill';
 
 type Secret = { name: string; password: string | null };
 
@@ -164,11 +176,14 @@ function EditUserForm({ user, own, onSaved }: { user: User; own: boolean; onSave
 }
 
 /** SCR-20. Administrators manage accounts; officers only approve roles. */
-export function UsersScreen() {
+export function UsersScreen({ approvals }: { approvals?: boolean }) {
   const { t } = useTranslation();
   const { me, roles } = useAuth();
   const isAdmin = roles.includes('ADMIN');
   const [query, setQuery] = useState('');
+  const [state, setState] = useState<'' | 'true' | 'false'>('');
+  const [role, setRole] = useState('');
+  const figures = useApi<UserFigures>('/summary/users', true, 30000).data;
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
   const [doomed, setDoomed] = useState<User | null>(null);
@@ -178,8 +193,15 @@ export function UsersScreen() {
   const { ask, dialog } = useConfirm();
   const params = new URLSearchParams({ limit: String(cursor.size) });
   if (query) params.set('q', query);
+  if (state) params.set('active', state);
+  if (role) params.set('role', role);
+  if (approvals) params.set('pending', 'true');
   if (cursor.cursor) params.set('cursor', cursor.cursor);
-  const users = useApi<ApiPage<User>>(`/users?${params}`);
+  const drill = useDrill();
+  // A list opened from a graph shows what the graph counted, and no other filter.
+  const users = useApi<ApiPage<User>>(
+    drill.active ? drillPath('/users', drill.query, cursor) : `/users?${params}`
+  );
 
   const approve = (user: User, role: Role) =>
     run(() => api(`/users/${user.id}/roles/${role}/approve`, { method: 'POST' }));
@@ -295,10 +317,12 @@ export function UsersScreen() {
   return (
     <Page
       roles={['ADMIN', 'OFFICER']}
-      title={t('users.heading')}
-      description={t('users.description')}
+      icon={Icons.profile}
+      title={t(approvals ? 'users.approvals' : 'users.heading')}
+      description={t(approvals ? 'users.approvalsHelp' : 'users.description')}
       action={
-        isAdmin && (
+        isAdmin &&
+        !approvals && (
           <Button onClick={() => setAdding(true)}>
             <Icons.add /> {t('users.new')}
           </Button>
@@ -318,7 +342,41 @@ export function UsersScreen() {
           </AlertDescription>
         </Alert>
       )}
+      <div className='mb-4 flex flex-col gap-4'>
+        <KpiRow items={userKpis(figures, t)} />
+        {isAdmin && !approvals && !drill.active && (
+          <StatusPills<'' | 'true' | 'false'>
+            label={t('users.status')}
+            value={state}
+            onChange={(value) => {
+              setState(value);
+              cursor.reset();
+            }}
+            options={[
+              { value: '', label: t('common.all'), count: figures?.total },
+              { value: 'true', label: t('users.active'), count: figures?.active ?? undefined },
+              {
+                value: 'false',
+                label: t('users.inactive'),
+                count: figures?.deactivated ?? undefined
+              }
+            ]}
+          />
+        )}
+      </div>
+      {drill.active && (
+        <div className='mb-4'>
+          <DrillBar
+            label={drill.label}
+            onClear={() => {
+              drill.clear();
+              cursor.reset();
+            }}
+          />
+        </div>
+      )}
       <ListTable
+        numbered
         columns={columns}
         rows={users.data?.items}
         loading={users.loading}
@@ -326,16 +384,38 @@ export function UsersScreen() {
         onRetry={users.reload}
         cursor={cursor}
         nextCursor={users.data?.next_cursor}
-        emptyText={t(query ? 'empty.search' : 'empty.users')}
+        emptyText={t(
+          approvals ? 'users.noApprovals' : query || state || role ? 'empty.search' : 'empty.users'
+        )}
         toolbar={
-          <SearchInput
-            label={t('users.search')}
-            value={query}
-            onChange={(value) => {
-              setQuery(value);
-              cursor.reset();
-            }}
-          />
+          !drill.active && (
+            <>
+              <SearchInput
+                label={t('users.search')}
+                value={query}
+                onChange={(value) => {
+                  setQuery(value);
+                  cursor.reset();
+                }}
+              />
+              <NativeSelect
+                aria-label={t('users.roles')}
+                className={filterClass(Boolean(role))}
+                value={role}
+                onChange={(e) => {
+                  setRole(e.target.value);
+                  cursor.reset();
+                }}
+              >
+                <NativeSelectOption value=''>{t('users.anyRole')}</NativeSelectOption>
+                {ROLES.map((one) => (
+                  <NativeSelectOption key={one} value={one}>
+                    {t(`roles.${one}`)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </>
+          )
         }
       />
       <FormSheet open={adding} onClose={() => setAdding(false)} title={t('users.new')}>

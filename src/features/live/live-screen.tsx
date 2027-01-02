@@ -57,7 +57,13 @@ function RoomPage({
         <div className='flex flex-col gap-4'>
           <p className='text-muted-foreground text-sm'>{t('live.notRunning')}</p>
           {/* The record of who came stays after the room has ended. */}
-          {data.state === 'ENDED' && <AttendancePanel examRoomId={examRoomId} />}
+          {/* What was observed still has to be dealt with, too. */}
+          {data.state === 'ENDED' && (
+            <>
+              <AlertsPanel examRoomId={examRoomId} running={false} />
+              <AttendancePanel examRoomId={examRoomId} running={false} />
+            </>
+          )}
         </div>
       ) : (
         <div className='flex flex-col gap-4'>
@@ -108,9 +114,9 @@ export function LiveScreen() {
               ))}
             </div>
           )}
-          <AlertsPanel examRoomId={examRoomId} />
+          <AlertsPanel examRoomId={examRoomId} running />
           <div className='xl:col-span-2'>
-            <AttendancePanel examRoomId={examRoomId} />
+            <AttendancePanel examRoomId={examRoomId} running />
           </div>
         </div>
       )}

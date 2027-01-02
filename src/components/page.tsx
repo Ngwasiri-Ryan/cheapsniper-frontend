@@ -8,12 +8,14 @@ import type { Role } from '@/lib/api-types';
 export function Page({
   roles,
   title,
+  icon,
   description,
   action,
   children
 }: {
   roles?: Role[];
-  title: string;
+  title?: string;
+  icon?: React.ElementType;
   description?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
@@ -23,6 +25,7 @@ export function Page({
     <PageContainer
       access={!roles || roles.some((role) => auth.roles.includes(role))}
       pageTitle={title}
+      pageIcon={icon}
       pageDescription={description}
       pageHeaderAction={action}
     >

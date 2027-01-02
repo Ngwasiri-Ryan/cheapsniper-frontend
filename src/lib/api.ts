@@ -80,7 +80,8 @@ async function failure(response: Response): Promise<ApiError> {
   return new ApiError(response.status, body?.code ?? 'internal_error', wait)
 }
 
-export async function api<T>(path: string, options: Options = {}): Promise<T> {
+/** The response, after one renewal of an expired token if that is what it takes. */
+async function checked(path: string, options: Options): Promise<Response> {
   let response = await send(path, options)
   // Sign-in and sign-out speak for themselves; everything else renews an expired token once.
   if (response.status === 401 && path !== '/auth/login' && path !== '/auth/logout') {
@@ -91,5 +92,15 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     response = await send(path, options)
   }
   if (!response.ok) throw await failure(response)
+  return response
+}
+
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  const response = await checked(path, options)
   return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+/** A file the API builds. The token goes with it, as some downloads record that they happened. */
+export async function apiFile(path: string): Promise<Blob> {
+  return (await checked(path, { headers: { 'X-CSRF-Token': csrf } })).blob()
 }

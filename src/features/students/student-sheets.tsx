@@ -3,10 +3,11 @@
 import { useTranslation } from 'react-i18next';
 import { DeleteSheet } from '@/components/delete-sheet';
 import { FormSheet } from '@/components/form-sheet';
+import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import type { Student } from '@/lib/api-types';
-import { ifMatch, useRun } from '@/lib/queries';
-import { StudentForm } from './student-form';
+import type { Student, StudentRecord } from '@/lib/api-types';
+import { useApi, useRun } from '@/lib/queries';
+import { StudentEditor } from './student-editor';
 
 export function EditStudent({
   student,
@@ -16,31 +17,20 @@ export function EditStudent({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const run = useRun();
+  // The consent and the photos are on the full record.
+  const record = useApi<StudentRecord>(`/students/${student?.id}`, student !== null).data;
   return (
     <FormSheet
       open={student !== null}
       onClose={onClose}
       title={t('common.editName', { name: student?.full_name })}
     >
-      {student && (
-        <StudentForm
-          initial={student}
-          submitLabel={t('common.save')}
-          onSubmit={async (values) => {
-            const saved = await run(
-              () =>
-                api(`/students/${student.id}`, {
-                  method: 'PATCH',
-                  body: values,
-                  headers: ifMatch(student.version)
-                }),
-              t('students.saved')
-            );
-            if (saved) onClose();
-          }}
-        />
-      )}
+      {student &&
+        (record?.id === student.id ? (
+          <StudentEditor key={record.id} record={record} onDone={onClose} />
+        ) : (
+          <Skeleton className='h-64 w-full' />
+        ))}
     </FormSheet>
   );
 }

@@ -47,14 +47,14 @@ export function ThemeModeToggle() {
       <TooltipTrigger
         render={
           <Button
-            variant='ghost'
+            variant='secondary'
             size='icon'
-            className='group/toggle text-muted-foreground hover:text-foreground'
+            className='group/toggle'
             onClick={handleThemeToggle}
           />
         }
       >
-        <Icons.brightness />
+        {resolvedTheme === 'dark' ? <Icons.sun /> : <Icons.moon />}
         <span className='sr-only'>Toggle dark mode</span>
       </TooltipTrigger>
       <TooltipContent>

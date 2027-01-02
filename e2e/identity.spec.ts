@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createAccount, field, firstSignIn, signOut } from './accounts';
+import { createAccount, field, firstSignIn, signOut, openArea } from './accounts';
 
 const run = Date.now().toString(36);
 
@@ -16,7 +16,7 @@ test('sign in, create a user, and have a second person approve the role', async 
   const reviewer = `Reviewer ${run}`;
 
   await firstSignIn(admin, `admin-${run}`, adminPassword);
-  await admin.getByRole('link', { name: 'Users' }).click();
+  await openArea(admin, 'Users', 'All users');
   await admin.getByRole('button', { name: 'New user' }).click();
   await admin.getByLabel(field('Username')).fill(`reviewer-${run}`);
   await admin.getByLabel(field('Full name')).fill(reviewer);
@@ -25,13 +25,13 @@ test('sign in, create a user, and have a second person approve the role', async 
   await expect(admin.getByText(`One-time password for ${reviewer}`)).toBeVisible();
 
   await firstSignIn(officer, `officer-${run}`, officerPassword);
-  await officer.getByRole('link', { name: 'Users' }).click();
+  await openArea(officer, 'Users', 'All users');
   await officer.getByLabel('Search by name').fill(reviewer);
   await officer.getByRole('button', { name: 'Approve Reviewer' }).click();
   await expect(officer.getByRole('button', { name: 'Approve Reviewer' })).toHaveCount(0);
 
   // A reload keeps the session; the audit log shows who approved.
-  await admin.getByRole('link', { name: 'Audit log' }).click();
+  await openArea(admin, 'Audit log', 'Log');
   await expect(admin.getByRole('heading', { name: 'Audit log' })).toBeVisible();
   await admin.reload();
   await admin.getByLabel('Filter by action').fill('user.role_approved');

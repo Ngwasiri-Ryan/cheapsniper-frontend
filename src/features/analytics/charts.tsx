@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Planning } from '@/lib/api-types';
@@ -30,8 +31,23 @@ export function ChartCard({
   );
 }
 
+/** A count, as a link to what it counted when there is something to open. */
+function Figure({ value, name, href }: { value: number; name: string; href?: string }) {
+  if (!href || !value) return value.toLocaleString();
+  return (
+    <Link href={href} aria-label={`${name}: ${value}`} className='text-brand hover:underline'>
+      {value.toLocaleString()}
+    </Link>
+  );
+}
+
 /** One bar cut into parts, with every part named and counted below it. */
-export function SplitBar({ parts }: { parts: { name: string; value: number; color: string }[] }) {
+export function SplitBar({
+  parts
+}: {
+  /** `href` opens what a part counted. */
+  parts: { name: string; value: number; color: string; href?: string }[];
+}) {
   return (
     <>
       <div aria-hidden className='flex h-3 gap-0.5 overflow-hidden rounded-full'>
@@ -53,7 +69,9 @@ export function SplitBar({ parts }: { parts: { name: string; value: number; colo
               <span aria-hidden className={cn('size-2 rounded-full', part.color)} />
               {part.name}
             </dt>
-            <dd className='tabular-nums'>{part.value.toLocaleString()}</dd>
+            <dd className='tabular-nums'>
+              <Figure value={part.value} name={part.name} href={part.href} />
+            </dd>
           </div>
         ))}
       </dl>
@@ -62,7 +80,7 @@ export function SplitBar({ parts }: { parts: { name: string; value: number; colo
 }
 
 /** How far students have come: each bar is a share of everyone registered. */
-export function Funnel({ steps }: { steps: { name: string; value: number }[] }) {
+export function Funnel({ steps }: { steps: { name: string; value: number; href?: string }[] }) {
   const all = steps[0]?.value ?? 0;
   return (
     <ul className='flex flex-col gap-3 text-sm'>
@@ -70,7 +88,9 @@ export function Funnel({ steps }: { steps: { name: string; value: number }[] }) 
         <li key={step.name} className='flex flex-col gap-1'>
           <span className='flex justify-between gap-3'>
             <span>{step.name}</span>
-            <span className='tabular-nums'>{step.value.toLocaleString()}</span>
+            <span className='tabular-nums'>
+              <Figure value={step.value} name={step.name} href={step.href} />
+            </span>
           </span>
           <span aria-hidden className='bg-brand/10 h-2 overflow-hidden rounded-full'>
             <span
@@ -98,7 +118,16 @@ export function bySlot(slots: Planning['slots']) {
   return { counts, hours, most: Math.max(0, ...counts.values()) };
 }
 
-export function Heatmap({ slots, label }: { slots: Planning['slots']; label: string }) {
+export function Heatmap({
+  slots,
+  label,
+  link
+}: {
+  slots: Planning['slots'];
+  label: string;
+  /** Opens the exams of one day and hour. */
+  link?: (weekday: number, hour: number, day: string) => string;
+}) {
   const { t } = useTranslation();
   const { counts, hours, most } = bySlot(slots);
   // 1 to 7 January 2024 ran Monday to Sunday.
@@ -139,7 +168,13 @@ export function Heatmap({ slots, label }: { slots: Planning['slots']; label: str
                       backgroundColor: `color-mix(in oklab, var(--brand) ${share}%, transparent)`
                     }}
                   >
-                    {count || ''}
+                    {count && link ? (
+                      <Link href={link(index + 1, hour, day)} className='block hover:underline'>
+                        {count}
+                      </Link>
+                    ) : (
+                      count || ''
+                    )}
                   </td>
                 );
               })}

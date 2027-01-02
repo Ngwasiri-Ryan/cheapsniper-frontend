@@ -32,7 +32,7 @@ import { EnrolmentSheets, type Seat } from './enrolment-sheets';
 import { RoomStaff } from './invigilators-step';
 import { RoomControl } from './room-control';
 import { useExamSaver } from './use-exam-saver';
-import { Metric } from '@/components/metric';
+import { KpiRow } from '@/components/kpi';
 import { Icons } from '@/components/icons';
 import { canPlan } from './use-exam-actions';
 
@@ -275,29 +275,30 @@ function ExamFigures({ exam }: { exam: Exam }) {
   const cameras = exam.rooms.reduce((sum, r) => sum + r.camera_count, 0);
   const staff = new Set(exam.rooms.flatMap((r) => r.invigilators.map((p) => p.id))).size;
   return (
-    <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-12'>
-      <Metric
-        hero
-        label={t('exams.students')}
-        value={String(exam.student_count)}
-        context={t('exams.kpi.seats', { count: seats })}
-        icon={Icons.teams}
-      />
-      <Metric
-        label={t('exams.rooms')}
-        value={String(exam.rooms.length)}
-        context={t('exams.kpi.cameras', { count: cameras })}
-        icon={Icons.workspace}
-      />
-      <Metric
-        label={t('exams.table.invigilators')}
-        value={String(staff)}
-        context={t('exams.kpi.unstaffed', {
-          count: exam.rooms.filter((r) => !r.invigilators.length).length
-        })}
-        icon={Icons.user}
-      />
-    </div>
+    <KpiRow
+      items={[
+        {
+          label: t('exams.students'),
+          value: exam.student_count,
+          context: t('exams.kpi.seats', { count: seats }),
+          icon: Icons.teams
+        },
+        {
+          label: t('exams.rooms'),
+          value: exam.rooms.length,
+          context: t('exams.kpi.cameras', { count: cameras }),
+          icon: Icons.workspace
+        },
+        {
+          label: t('exams.table.invigilators'),
+          value: staff,
+          context: t('exams.kpi.unstaffed', {
+            count: exam.rooms.filter((r) => !r.invigilators.length).length
+          }),
+          icon: Icons.user
+        }
+      ]}
+    />
   );
 }
 
@@ -368,19 +369,20 @@ export function ExamScreen() {
             (data.state === 'SCHEDULED' || data.state === 'RUNNING') && (
               <RoomControl exam={data} officer={officer} />
             )}
-          {(officer || roles.includes('INVIGILATOR')) && data.state === 'ENDED' && (
-            <div className='flex flex-wrap gap-2'>
-              {data.rooms.map((room) => (
-                <Link
-                  key={room.id}
-                  href={`/dashboard/live/${room.id}`}
-                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                >
-                  {t('attendance.of', { room: roomName(room) })}
-                </Link>
-              ))}
-            </div>
-          )}
+          {(officer || roles.includes('INVIGILATOR')) &&
+            (data.state === 'ENDED' || data.state === 'UNDER_REVIEW') && (
+              <div className='flex flex-wrap gap-2'>
+                {data.rooms.map((room) => (
+                  <Link
+                    key={room.id}
+                    href={`/dashboard/live/${room.id}`}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    {t('attendance.record', { room: roomName(room) })}
+                  </Link>
+                ))}
+              </div>
+            )}
           <Tabs defaultValue='summary' className='flex flex-1 flex-col gap-4'>
             <TabsList>
               <TabsTrigger value='summary'>{t('exams.rooms')}</TabsTrigger>

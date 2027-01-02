@@ -1,8 +1,8 @@
 import { Separator } from '../ui/separator';
 import { Breadcrumbs } from '../breadcrumbs';
-import SearchInput from '../search-input';
-import { ThemeSelector } from '../themes/theme-selector';
+import { ThemeMenu } from '../themes/theme-menu';
 import { ThemeModeToggle } from '../themes/theme-mode-toggle';
+import { Notifications } from './notifications';
 import { SidebarToggle } from './sidebar-toggle';
 
 export default function Header() {
@@ -18,11 +18,9 @@ export default function Header() {
       </div>
 
       <div className='flex shrink-0 items-center gap-1'>
-        <SearchInput />
         <ThemeModeToggle />
-        <div className='hidden sm:block'>
-          <ThemeSelector />
-        </div>
+        <ThemeMenu />
+        <Notifications />
       </div>
     </header>
   );

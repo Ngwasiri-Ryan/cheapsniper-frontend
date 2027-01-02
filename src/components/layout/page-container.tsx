@@ -25,6 +25,7 @@ export default function PageContainer({
   access = true,
   accessFallback,
   pageTitle,
+  pageIcon: PageIcon,
   pageDescription,
   infoContent,
   pageHeaderAction
@@ -34,6 +35,7 @@ export default function PageContainer({
   access?: boolean;
   accessFallback?: React.ReactNode;
   pageTitle?: string;
+  pageIcon?: React.ElementType;
   pageDescription?: string;
   infoContent?: InfobarContent;
   pageHeaderAction?: React.ReactNode;
@@ -56,12 +58,23 @@ export default function PageContainer({
     <div className='flex min-w-0 flex-1 flex-col p-4 md:p-6'>
       {hasHeader && (
         <div className='mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3'>
-          <Heading
-            title={pageTitle ?? ''}
-            description={pageDescription ?? ''}
-            infoContent={infoContent}
-          />
-          {pageHeaderAction && <div className='flex flex-wrap gap-2'>{pageHeaderAction}</div>}
+          {pageTitle && (
+            <div className='flex min-w-0 items-center gap-3'>
+              {PageIcon && (
+                <span className='bg-brand/10 text-brand flex size-11 shrink-0 items-center justify-center rounded-lg'>
+                  <PageIcon aria-hidden className='size-5' />
+                </span>
+              )}
+              <Heading
+                title={pageTitle ?? ''}
+                description={pageDescription ?? ''}
+                infoContent={infoContent}
+              />
+            </div>
+          )}
+          {pageHeaderAction && (
+            <div className='ml-auto flex flex-wrap gap-2'>{pageHeaderAction}</div>
+          )}
         </div>
       )}
       {content}

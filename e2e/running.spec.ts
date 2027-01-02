@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createAccount, field, firstSignIn, signOut } from './accounts';
+import { createAccount, field, firstSignIn, signOut, openStudents, openRooms, openArea } from './accounts';
 
 const run = Date.now().toString(36);
 
@@ -16,7 +16,7 @@ test('a room is started, paused, extended and ended (UC-07)', async ({ page }) =
   createAccount(`runwatch-${run}`, `Guard ${run}`, 'INVIGILATOR');
 
   await firstSignIn(page, `runadmin-${run}`, admin);
-  await page.getByRole('link', { name: 'Rooms and cameras' }).click();
+  await openRooms(page, 'Rooms');
   await page.getByRole('button', { name: 'New room' }).click();
   await page.getByLabel(field('Building')).fill('Live');
   await page.getByLabel(field('Room')).fill(run);
@@ -26,13 +26,13 @@ test('a room is started, paused, extended and ended (UC-07)', async ({ page }) =
 
   await signOut(page, `Run ${run}`);
   await firstSignIn(page, `runofficer-${run}`, officer);
-  await page.locator('[data-sidebar="menu-button"][aria-label="Students"]').click();
+  await openStudents(page);
   await page.getByRole('button', { name: 'New student' }).click();
   await page.getByLabel(field('Matricule')).fill(`run-${run}`);
   await page.getByLabel(field('Full name')).fill(`Sitter ${run}`);
   await page.getByRole('button', { name: 'Add student' }).click();
 
-  await page.locator('[data-sidebar="menu-button"][aria-label="Exams"]').click();
+  await openArea(page, 'Exams', 'All exams');
   await page.getByRole('link', { name: 'New exam' }).click();
   await page.getByLabel(field('Course code')).fill(`R-${run}`.slice(0, 20));
   await page.getByLabel(field('Course name')).fill('Running');
@@ -67,9 +67,7 @@ test('a room is started, paused, extended and ended (UC-07)', async ({ page }) =
   await expect(room).toContainText('Running');
   await room.getByRole('link', { name: 'Watch live' }).click();
   await expect(page.getByText('This room has no camera in use.')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Alerts' })).toContainText(
-    'Nothing has been observed'
-  );
+  await expect(page.getByRole('region', { name: 'Alerts' })).toContainText('No alert is waiting');
   // Nobody consented here, so faces are not checked and staff mark who came.
   const attendance = page.getByRole('region', { name: 'Attendance' });
   await expect(attendance).toContainText('Faces are not checked');
