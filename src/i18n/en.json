@@ -595,7 +595,7 @@
     "cameras": "Cameras online at their last check: {{online}} of {{count}}",
     "noCameras": "This room has no camera in use.",
     "templates": "Students without a face template: {{missing}} of {{count}}. Staff check them in person.",
-    "noCapture": "Once started, the cameras can be viewed live. A phone in view is kept as an alert with a picture. No video is recorded.",
+    "noCapture": "Once started, the cameras can be viewed live. A phone in view is kept as an alert with a picture. Where every student has consented, faces are matched to mark attendance. No video is recorded.",
     "opens": "The exam starts on {{start}}. This room can be started from {{time}}, 60 minutes before.",
     "notYet": "{{name}} cannot be started yet",
     "ok": "OK",
@@ -657,5 +657,34 @@
       "UNVERIFIED_PERSON": "Person not verified",
       "IDENTITY_CHANGED": "Different person at a seat"
     }
+  },
+  "attendance": {
+    "heading": "Attendance",
+    "of": "Attendance: {{room}}",
+    "counts": "{{present}} of {{expected}} present, {{late}} late",
+    "status": "Attendance",
+    "how": "Marked by",
+    "firstSeen": "First seen",
+    "late": "late",
+    "states": {
+      "PRESENT": "Present",
+      "ABSENT": "Absent",
+      "LEFT_EARLY": "Left early"
+    },
+    "methods": {
+      "FACE": "Face",
+      "CHECK_IN": "Door check-in",
+      "MANUAL": "Staff"
+    },
+    "check": {
+      "OFF": "Face checks are switched off. Staff mark attendance.",
+      "NO_CONSENT_one": "Faces are not checked in this room: {{count}} student has not consented. Staff mark attendance.",
+      "NO_CONSENT_other": "Faces are not checked in this room: {{count}} students have not consented. Staff mark attendance.",
+      "NO_TEMPLATE": "Faces are not checked in this room: no student has an accepted photo yet. Staff mark attendance."
+    },
+    "noTemplate_one": "{{count}} student has no accepted photo. Staff check that student.",
+    "noTemplate_other": "{{count}} students have no accepted photo. Staff check them.",
+    "change": "Attendance of {{name}}",
+    "saved": "Attendance saved."
   }
 }

@@ -368,6 +368,19 @@ export function ExamScreen() {
             (data.state === 'SCHEDULED' || data.state === 'RUNNING') && (
               <RoomControl exam={data} officer={officer} />
             )}
+          {(officer || roles.includes('INVIGILATOR')) && data.state === 'ENDED' && (
+            <div className='flex flex-wrap gap-2'>
+              {data.rooms.map((room) => (
+                <Link
+                  key={room.id}
+                  href={`/dashboard/live/${room.id}`}
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                >
+                  {t('attendance.of', { room: roomName(room) })}
+                </Link>
+              ))}
+            </div>
+          )}
           <Tabs defaultValue='summary' className='flex flex-1 flex-col gap-4'>
             <TabsList>
               <TabsTrigger value='summary'>{t('exams.rooms')}</TabsTrigger>

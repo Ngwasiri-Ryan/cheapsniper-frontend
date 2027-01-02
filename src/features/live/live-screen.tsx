@@ -14,6 +14,7 @@ import type { Readiness } from '@/lib/api-types';
 import { when } from '@/lib/dates';
 import { useApi } from '@/lib/queries';
 import { AlertsPanel } from './alerts-panel';
+import { AttendancePanel } from './attendance-panel';
 import { CameraState, CameraView, type RoomCamera } from './camera-tile';
 
 const isLive = (room: Readiness) => room.state === 'RUNNING' || room.state === 'PAUSED';
@@ -53,7 +54,11 @@ function RoomPage({
       ) : !data ? (
         <Skeleton className='h-64 w-full' />
       ) : !isLive(data) ? (
-        <p className='text-muted-foreground text-sm'>{t('live.notRunning')}</p>
+        <div className='flex flex-col gap-4'>
+          <p className='text-muted-foreground text-sm'>{t('live.notRunning')}</p>
+          {/* The record of who came stays after the room has ended. */}
+          {data.state === 'ENDED' && <AttendancePanel examRoomId={examRoomId} />}
+        </div>
       ) : (
         <div className='flex flex-col gap-4'>
           <StatusDot
@@ -104,6 +109,9 @@ export function LiveScreen() {
             </div>
           )}
           <AlertsPanel examRoomId={examRoomId} />
+          <div className='xl:col-span-2'>
+            <AttendancePanel examRoomId={examRoomId} />
+          </div>
         </div>
       )}
     </RoomPage>

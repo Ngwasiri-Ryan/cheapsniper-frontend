@@ -256,3 +256,25 @@ export type AlertDetail = Alert & {
     picture_id: string | null;
   }[];
 };
+
+export type AttendanceRow = {
+  student_id: string;
+  matricule: string;
+  full_name: string;
+  status: 'ABSENT' | 'PRESENT' | 'LEFT_EARLY';
+  arrived_late: boolean;
+  method: 'FACE' | 'CHECK_IN' | 'MANUAL' | null;
+  first_seen_at: string | null;
+  last_seen_at: string | null;
+  version: number;
+};
+
+export type Attendance = {
+  items: AttendanceRow[];
+  expected: number;
+  present: number;
+  absent: number;
+  late: number;
+  face_check: 'ON' | 'OFF' | 'NO_CONSENT' | 'NO_TEMPLATE';
+  students_not_checked: number;
+};

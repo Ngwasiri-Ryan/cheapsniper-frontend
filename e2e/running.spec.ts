@@ -67,7 +67,16 @@ test('a room is started, paused, extended and ended (UC-07)', async ({ page }) =
   await expect(room).toContainText('Running');
   await room.getByRole('link', { name: 'Watch live' }).click();
   await expect(page.getByText('This room has no camera in use.')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Alerts' })).toContainText('Nothing has been observed');
+  await expect(page.getByRole('region', { name: 'Alerts' })).toContainText(
+    'Nothing has been observed'
+  );
+  // Nobody consented here, so faces are not checked and staff mark who came.
+  const attendance = page.getByRole('region', { name: 'Attendance' });
+  await expect(attendance).toContainText('Faces are not checked');
+  await attendance.getByRole('button', { name: `Edit Sitter ${run}` }).click();
+  await panel.getByLabel('Reason').fill('card checked');
+  await panel.getByRole('button', { name: 'Save' }).click();
+  await expect(attendance).toContainText('1 of 1 present');
   await page.getByRole('link', { name: 'Back to the exam' }).click();
   await room.getByRole('button', { name: 'Pause' }).click();
   await panel.getByLabel('Reason').fill('fire alarm');
